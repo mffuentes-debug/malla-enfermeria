@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Malla Curricular Enfermería – FUCS</title>
+
+<style>
+body{
+  font-family: "Segoe UI", sans-serif;
+  background: linear-gradient(180deg,#fff0f6,#ffe6ef);
+  margin:0;
+  padding:20px;
+  color:#5a2a3c;
+}
+
+h1{
+  text-align:center;
+  color:#b03060;
+  margin-bottom:5px;
+}
+
+p{
+  text-align:center;
+  font-size:14px;
+  color:#7a4a5c;
+}
+
+.malla{
+  display:grid;
+  grid-template-columns: repeat(auto-fit,minmax(260px,1fr));
+  gap:20px;
+  margin-top:30px;
+}
+
+.ciclo{
+  background:#ffe1ec;
+  border-radius:18px;
+  padding:15px;
+  box-shadow:0 8px 20px rgba(176,48,96,.15);
+}
+
+.ciclo h2{
+  text-align:center;
+  color:#b03060;
+  margin-bottom:10px;
+}
+
+.materia{
+  background:#ffc1d9;
+  border-radius:12px;
+  padding:10px;
+  margin:8px 0;
+  text-align:center;
+  cursor:pointer;
+  transition:.25s;
+  position:relative;
+  font-size:13px;
+}
+
+.materia:hover{
+  background:#ff9fc7;
+}
+
+.materia.aprobada{
+  background:#b03060;
+  color:white;
+  text-decoration:line-through;
+}
+
+.materia.bloqueada{
+  background:#e6e6e6;
+  color:#888;
+  cursor:not-allowed;
+}
+
+.materia.bloqueada:hover::after{
+  content:attr(data-tooltip);
+  position:absolute;
+  bottom:110%;
+  left:50%;
+  transform:translateX(-50%);
+  background:#b03060;
+  color:white;
+  padding:6px 8px;
+  border-radius:8px;
+  font-size:11px;
+  white-space:nowrap;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Malla Curricular – Enfermería FUCS</h1>
+<p>Haz clic para aprobar una materia. Las bloqueadas indican qué requisito falta.</p>
+
+<div class="malla" id="malla"></div>
+
+<script>
+const materias = {
+  "Morfología": {ciclo:"Ciclo 1", req:[]},
+  "Biología": {ciclo:"Ciclo 1", req:[]},
+  "Psicología general": {ciclo:"Ciclo 1", req:[]},
+
+  "Fisiología": {ciclo:"Ciclo 2", req:["Morfología"]},
+  "Microbiología": {ciclo:"Ciclo 2", req:["Biología"]},
+  "Fundamentos del cuidado de Enfermería y Gerontología": {ciclo:"Ciclo 2", req:["Morfología","Biología"]},
+  "Psicología del desarrollo": {ciclo:"Ciclo 2", req:["Psicología general"]},
+
+  "Semiología": {ciclo:"Ciclo 3", req:["Fisiología"]},
+  "Farmacología I": {ciclo:"Ciclo 3", req:["Fisiología"]},
+  "Cuidado de Enfermería a la persona adulta I": {ciclo:"Ciclo 3", req:["Fundamentos del cuidado de Enfermería y Gerontología"]},
+
+  "Cuidado de Enfermería a la persona adulta II": {ciclo:"Ciclo 4", req:["Cuidado de Enfermería a la persona adulta I","Semiología"]},
+  "Farmacología II": {ciclo:"Ciclo 4", req:["Farmacología I"]},
+  "Cuidado en salud mental y psiquiatría": {ciclo:"Ciclo 4", req:["Psicología general","Psicología del desarrollo"]},
+
+  "Cuidado de Enfermería en situaciones críticas": {ciclo:"Ciclo 5", req:["Cuidado de Enfermería a la persona adulta II"]},
+  "Farmacología III": {ciclo:"Ciclo 5", req:["Farmacología II"]},
+  "Salud pública": {ciclo:"Ciclo 5", req:["Microbiología"]},
+
+  "Cuidado a la mujer, niño y familia": {ciclo:"Ciclo 6", req:["Fundamentos del cuidado de Enfermería y Gerontología","Cuidado de Enfermería a la persona adulta I"]},
+  "Farmacología IV": {ciclo:"Ciclo 6", req:["Farmacología III"]},
+  "Administración del cuidado": {ciclo:"Ciclo 6", req:["Salud pública"]},
+
+  "Cuidado al niño y adolescente": {ciclo:"Ciclo 7", req:["Cuidado a la mujer, niño y familia"]},
+  "Farmacología V": {ciclo:"Ciclo 7", req:["Farmacología IV"]},
+  "Proyecto de grado I": {ciclo:"Ciclo 7", req:["Administración del cuidado"]},
+
+  "Proyecto de grado II": {ciclo:"Ciclo 8", req:["Proyecto de grado I"]},
+  "Gestión del cuidado y servicios de salud": {ciclo:"Ciclo 8", req:["Administración del cuidado","Salud pública"]}
+};
+
+let estado = JSON.parse(localStorage.getItem("estadoMalla")) || {};
+
+const malla = document.getElementById("malla");
+const ciclos = {};
+
+Object.keys(materias).forEach(m=>{
+  const c = materias[m].ciclo;
+  if(!ciclos[c]) ciclos[c]=[];
+  ciclos[c].push(m);
+});
+
+Object.keys(ciclos).forEach(c=>{
+  const div=document.createElement("div");
+  div.className="ciclo";
+  div.innerHTML=`<h2>${c}</h2>`;
+
+  ciclos[c].forEach(m=>{
+    const el=document.createElement("div");
+    el.className="materia";
+    el.innerText=m;
+    el.onclick=()=>aprobar(m);
+    el.id=m;
+    div.appendChild(el);
+  });
+
+  malla.appendChild(div);
+});
+
+function requisitosCumplidos(m){
+  return materias[m].req.every(r=>estado[r]);
+}
+
+function aprobar(m){
+  if(!requisitosCumplidos(m)) return;
+  estado[m]=true;
+  localStorage.setItem("estadoMalla",JSON.stringify(estado));
+  render();
+}
+
+function render(){
+  Object.keys(materias).forEach(m=>{
+    const el=document.getElementById(m);
+    if(estado[m]){
+      el.className="materia aprobada";
+      el.removeAttribute("data-tooltip");
+    }else if(requisitosCumplidos(m)){
+      el.className="materia";
+      el.removeAttribute("data-tooltip");
+    }else{
+      el.className="materia bloqueada";
+      const faltan = materias[m].req.filter(r=>!estado[r]).join(", ");
+      el.setAttribute("data-tooltip","Falta aprobar: "+faltan);
+    }
+  });
+}
+
+render();
+</script>
+
+</body>
+</html>
